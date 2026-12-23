@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>수다 체스 — Google AI Studio(Gemini)로 만든, 모든 기물과 대화하는 체스 게임</title>
+<meta name="description" content="겁 많은 왕, 허세 기사, 시 읊는 주교, 여왕을 꿈꾸는 졸… 32개 기물에게 성격이 있는 체스. 수를 두면 기물들이 떠들고, 아무 기물에게나 말을 걸어 작전을 물어볼 수 있어요. Gemini가 대사를 만듭니다. 무료, 설치 없음, 한국어/영어.">
+<meta name="keywords" content="수다 체스, Chess Chat, 말하는 체스, 체스 게임, 웹 체스, AI 체스, Google AI Studio, Gemini API, AI 게임, 체스 엔진, talking chess">
+<link rel="canonical" href="https://djai32521.github.io/Chess_Chat/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="수다 체스 — 모든 기물과 대화하는 체스">
+<meta property="og:description" content="32개 기물에게 성격이 있는 체스! 기물에게 말을 걸어 작전을 묻고, 수를 둘 때마다 기물들이 떠듭니다. Gemini가 대사를 만들어 줍니다.">
+<meta property="og:url" content="https://djai32521.github.io/Chess_Chat/">
+<meta property="og:image" content="https://djai32521.github.io/Chess_Chat/og.png">
+<meta name="theme-color" content="#2f4a3a">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
+<link rel="stylesheet" href="styles.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"VideoGame","name":"수다 체스 (Chess Chat)","url":"https://djai32521.github.io/Chess_Chat/","applicationCategory":"GameApplication","operatingSystem":"Web","inLanguage":["ko","en"],"genre":"Chess, Conversation game","offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"description":"모든 기물에게 성격이 있고 대화할 수 있는 브라우저 체스. 자체 알파베타 체스 엔진과 Google AI Studio의 Gemini API(구조화 출력)로 기물 대사·조언·후일담을 생성합니다."}
+</script>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="logo">♞</span><div><b data-i18n="appName">수다 체스</b><small data-i18n="tagline">Google AI Studio · Gemini로 만든 말하는 체스</small></div></div>
+  <div class="tools">
+    <span id="demoBadge" class="badge" hidden>DEMO</span>
+    <button id="banterBtn" class="ghost" aria-label="AI chatter"></button>
+    <button id="soundBtn" class="ghost icon" aria-label="sound">🔊</button>
+    <button id="langBtn" class="ghost" aria-label="language">EN</button>
+    <button id="keyBtn" class="ghost" data-i18n="apiKey">API 키</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="boardcol">
+    <div class="status card">
+      <span id="turn" class="turn"></span>
+      <div class="eval" title="eval"><span data-i18n="evalLbl">형세</span><div class="bar"><i id="evalFill"></i></div></div>
+    </div>
+    <div class="caps" id="capsB"></div>
+    <div class="boardwrap" id="boardWrap">
+      <div class="board" id="board"></div>
+    </div>
+    <div class="caps" id="capsW"></div>
+    <div class="ctrl">
+      <button id="newBtn" class="ghost" data-i18n="newGame">새 대국</button>
+      <button id="undoBtn" class="ghost" data-i18n="undo">되돌리기</button>
+      <button id="hintBtn" class="ghost" data-i18n="hint">추천 수</button>
+      <button id="viewBtn" class="ghost" data-i18n="view3d">3D 보기</button>
+    </div>
+  </section>
+
+  <aside class="chatcol card">
+    <div class="who" id="who">
+      <div class="ava" id="whoAva">♞</div>
+      <div class="whotxt"><small data-i18n="chatWith">대화 상대</small><b id="whoName">—</b><span id="whoTrait" class="muted" data-i18n="pickPiece">체스판에서 기물을 눌러 대화 상대를 고르세요</span></div>
+      <span id="whoSide" class="tag"></span>
+    </div>
+    <div class="log" id="log"></div>
+    <div class="quick">
+      <button data-q="q1" data-i18n="q1">어디로 갈까?</button><button data-q="q2" data-i18n="q2">기분 어때?</button>
+      <button data-q="q3" data-i18n="q3">넌 누구야?</button><button data-q="q4" data-i18n="q4">상대 약점은?</button>
+    </div>
+    <form class="say" id="sayForm"><input id="sayIn" autocomplete="off" data-i18n-ph="chatPh" placeholder="기물에게 말 걸기…"><button class="primary" data-i18n="send">보내기</button></form>
+  </aside>
+</main>
+<div class="bubbles" id="bubbles"></div>
+
+<section id="startScr" class="overlay">
+  <div class="panel">
+    <div class="kick" data-i18n="kick">AI STUDIO 게임 · 기물과 대화하는 체스</div>
+    <h1 data-i18n="heroTitle">체스판 위 32명이<br><em>말을 걸어 와요</em></h1>
+    <p class="muted" data-i18n="heroSub"></p>
+    <div class="cast" id="cast"></div>
+    <div class="opts">
+      <div class="seg" id="modeSeg"><button data-mode="ai" class="on" data-i18n="modeAI">🤖 AI와 대국</button><button data-mode="2p" data-i18n="mode2P">👥 같은 기기 2인</button></div>
+      <label class="lv"><span data-i18n="level">난이도</span><select id="levelSel"><option value="1" data-i18n="l1">쉬움</option><option value="2" data-i18n="l2" selected>보통</option><option value="3" data-i18n="l3">어려움</option></select></label>
+    </div>
+    <div class="row"><button id="startBtn" class="primary big" data-i18n="start">♟️ 대국 시작</button></div>
+    <ul class="howto">
+      <li data-i18n="how1"></li><li data-i18n="how2"></li><li data-i18n="how3"></li><li data-i18n="how4"></li>
+    </ul>
+  </div>
+</section>
+
+<section id="endScr" class="overlay" hidden>
+  <div class="panel">
+    <div class="kick" id="endReason"></div>
+    <h1 id="endTitle"></h1>
+    <div class="kpis" id="endKpis"></div>
+    <div class="card report">
+      <div class="head"><h3 data-i18n="epTitle">대국 후일담 — 기물 인터뷰</h3><button id="epBtn" class="primary sm" data-i18n="epBtn">후일담 듣기</button></div>
+      <div id="epilogue" class="muted" data-i18n="epEmpty"></div>
+    </div>
+    <div class="row"><button id="againBtn" class="primary big" data-i18n="again">🔁 한 판 더</button></div>
+  </div>
+</section>
+
+<footer class="foot">
+  <span data-i18n="foot">API 키는 이 브라우저(localStorage)에만 저장되며 Google Gemini API 외 어디에도 전송되지 않습니다.</span>
+  <a href="https://github.com/djai32521/Chess_Chat" target="_blank" rel="noopener">GitHub</a>
+</footer>
+
+<dialog id="keyDlg">
+  <form method="dialog">
+    <h3 data-i18n="keyTitle">Gemini API 키 설정</h3>
+    <p class="muted" data-i18n="keyHelp"></p>
+    <label>API Key<input id="keyIn" type="password" placeholder="AIza..." autocomplete="off"></label>
+    <label><span data-i18n="model">모델</span>
+      <select id="modelSel">
+        <option value="gemini-4-neon" data-i18n="mNeon">gemini-4-neon (기본 · 빠름)</option>
+        <option value="gemini-4-carbon" data-i18n="mCarbon">gemini-4-carbon (최고 성능)</option>
+        <option value="gemini-helium" data-i18n="mHelium">gemini-helium (가벼움)</option>
+        <option value="custom" data-i18n="mCustom">직접 입력…</option>
+      </select>
+    </label>
+    <input id="modelIn" data-i18n-ph="customPh" placeholder="모델 이름 입력" hidden>
+    <div class="row end"><button value="cancel" class="ghost" data-i18n="cancel">취소</button><button id="keySave" value="ok" class="primary" data-i18n="save">저장</button></div>
+  </form>
+</dialog>
+
+<div id="toast" class="toast"></div>
+<div id="pop" class="pop"></div>
+<script src="i18n.js"></script>
+<script src="pieces.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
